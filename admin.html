@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RV Decorations – Admin Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --rose: #e8a0b0; --rose-dark: #c5687e; --blush: #f9e8ed;
+      --gold: #d4a853; --cream: #fdf6f0; --charcoal: #2a2a2a;
+      --sidebar-bg: #1e1418; --sidebar-w: 260px;
+      --text-muted: #7a6a6e; --success: #27ae60; --warning: #f39c12; --danger: #e74c3c;
+    }
+    * { margin:0;padding:0;box-sizing:border-box; }
+    body { font-family:'DM Sans',sans-serif; background:#f5f0f2; color:var(--charcoal); }
+
+    /* LOGIN */
+    #loginScreen {
+      position:fixed; inset:0; background:linear-gradient(135deg,#1e1418 0%,#2a1520 100%);
+      display:flex; align-items:center; justify-content:center; z-index:9999;
+    }
+    .login-box { background:#fff; border-radius:24px; padding:48px 40px; width:min(420px,90vw); box-shadow:0 24px 64px rgba(0,0,0,.4); }
+    .login-brand { font-family:'Cormorant Garamond',serif; font-size:1.9rem; color:var(--rose-dark); text-align:center; margin-bottom:6px; }
+    .login-sub { text-align:center; font-size:.85rem; color:var(--text-muted); margin-bottom:36px; }
+    .login-input { border:1.5px solid #f0e0e6; border-radius:10px; padding:12px 16px; width:100%; font-size:.92rem; margin-bottom:14px; transition:border-color .25s; outline:none; }
+    .login-input:focus { border-color:var(--rose-dark); }
+    .login-btn { width:100%; background:var(--rose-dark); color:#fff; border:none; border-radius:30px; padding:13px; font-size:.95rem; cursor:pointer; transition:background .3s; }
+    .login-btn:hover { background:var(--charcoal); }
+    .login-err { color:var(--danger); font-size:.85rem; text-align:center; margin-top:10px; display:none; }
+
+    /* SIDEBAR */
+    #sidebar {
+      position:fixed; left:0; top:0; bottom:0; width:var(--sidebar-w);
+      background:var(--sidebar-bg); z-index:200; overflow-y:auto;
+      transition:transform .3s; display:flex; flex-direction:column;
+    }
+    #sidebar.hidden { transform:translateX(-100%); }
+    .sidebar-brand { padding:28px 24px 20px; border-bottom:1px solid rgba(255,255,255,.07); }
+    .sidebar-brand-name { font-family:'Cormorant Garamond',serif; font-size:1.5rem; color:var(--rose); letter-spacing:.04em; }
+    .sidebar-brand-sub { font-size:.72rem; color:rgba(255,255,255,.35); letter-spacing:.1em; text-transform:uppercase; }
+    .sidebar-nav { padding:18px 0; flex:1; }
+    .nav-item-link {
+      display:flex; align-items:center; gap:12px; padding:13px 24px;
+      color:rgba(255,255,255,.55); text-decoration:none; font-size:.88rem;
+      transition:all .2s; cursor:pointer; border:none; background:none; width:100%; text-align:left;
+    }
+    .nav-item-link:hover, .nav-item-link.active { color:#fff; background:rgba(232,160,176,.12); border-right:3px solid var(--rose); }
+    .nav-item-link i { width:18px; font-size:1rem; }
+    .nav-group-label { font-size:.68rem; letter-spacing:.18em; text-transform:uppercase; color:rgba(255,255,255,.25); padding:18px 24px 6px; }
+    .sidebar-footer { padding:20px 24px; border-top:1px solid rgba(255,255,255,.07); }
+    .sidebar-footer a { color:rgba(255,255,255,.35); font-size:.8rem; text-decoration:none; transition:color .2s; }
+    .sidebar-footer a:hover { color:var(--rose); }
+
+    /* MAIN */
+    #main { margin-left:var(--sidebar-w); min-height:100vh; transition:margin-left .3s; }
+    #main.full { margin-left:0; }
+
+    /* TOP BAR */
+    .topbar {
+      background:#fff; padding:16px 28px; display:flex; align-items:center;
+      justify-content:space-between; border-bottom:1px solid #ede4e8;
+      position:sticky; top:0; z-index:100; box-shadow:0 2px 12px rgba(0,0,0,.06);
+    }
+    .topbar-title { font-family:'Cormorant Garamond',serif; font-size:1.5rem; font-weight:600; }
+    .topbar-right { display:flex; align-items:center; gap:16px; }
+    .topbar-avatar { width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,var(--rose),var(--gold)); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:600; font-size:.95rem; }
+    .hamburger { background:none; border:none; font-size:1.2rem; color:var(--charcoal); cursor:pointer; display:none; }
+
+    /* PAGE */
+    .page { display:none; padding:28px; animation:fadeIn .3s ease; }
+    .page.active { display:block; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    /* STATS CARDS */
+    .stat-card {
+      background:#fff; border-radius:16px; padding:24px; display:flex; align-items:center; gap:18px;
+      box-shadow:0 4px 16px rgba(0,0,0,.06); transition:transform .3s;
+    }
+    .stat-card:hover { transform:translateY(-4px); }
+    .stat-icon { width:56px; height:56px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:1.6rem; flex-shrink:0; }
+    .stat-num { font-size:1.9rem; font-weight:500; line-height:1; margin-bottom:4px; }
+    .stat-label { font-size:.82rem; color:var(--text-muted); }
+
+    /* TABLE */
+    .admin-table { background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 4px 16px rgba(0,0,0,.06); }
+    .admin-table-head { padding:20px 24px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f0e8ec; }
+    .admin-table-head h6 { font-family:'Cormorant Garamond',serif; font-size:1.2rem; font-weight:600; }
+    table { width:100%; border-collapse:collapse; }
+    thead th { background:#fdf6f0; padding:12px 18px; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); font-weight:500; text-align:left; }
+    tbody td { padding:14px 18px; font-size:.9rem; border-bottom:1px solid #faf0f4; vertical-align:middle; }
+    tbody tr:last-child td { border:none; }
+    tbody tr:hover { background:#fdf6f0; }
+    .status-badge { display:inline-block; border-radius:20px; padding:4px 12px; font-size:.75rem; font-weight:500; }
+    .status-Pending { background:#fff3cd; color:#856404; }
+    .status-Confirmed { background:#d1e7dd; color:#0a3622; }
+    .status-Completed { background:#cfe2ff; color:#084298; }
+    .status-Cancelled { background:#f8d7da; color:#842029; }
+
+    /* BTN */
+    .btn-rv { background:var(--rose-dark); color:#fff; border:none; border-radius:30px; padding:9px 22px; font-size:.85rem; cursor:pointer; transition:all .25s; }
+    .btn-rv:hover { background:var(--charcoal); }
+    .btn-rv-outline { border:1.5px solid var(--rose-dark); color:var(--rose-dark); background:none; border-radius:30px; padding:8px 20px; font-size:.85rem; cursor:pointer; transition:all .25s; }
+    .btn-rv-outline:hover { background:var(--rose-dark); color:#fff; }
+    .btn-sm-icon { background:none; border:none; cursor:pointer; font-size:.95rem; transition:color .2s; padding:4px 8px; border-radius:8px; }
+    .btn-sm-icon.edit:hover { color:var(--gold); background:#fff8e8; }
+    .btn-sm-icon.del:hover { color:var(--danger); background:#fde8e8; }
+
+    /* FORM MODAL */
+    .modal-content { border-radius:20px; border:none; }
+    .modal-header { background:linear-gradient(135deg,var(--rose),var(--gold)); color:#fff; border:none; border-radius:20px 20px 0 0; }
+    .modal-title { font-family:'Cormorant Garamond',serif; font-size:1.4rem; }
+    .btn-close { filter:brightness(0) invert(1); }
+    .form-label { font-size:.82rem; color:var(--text-muted); }
+    .form-control, .form-select { border:1.5px solid #f0e0e6; border-radius:10px; padding:10px 14px; }
+    .form-control:focus, .form-select:focus { border-color:var(--rose-dark); box-shadow:0 0 0 3px rgba(197,104,126,.12); outline:none; }
+
+    /* SEARCH */
+    .search-input { border:1.5px solid #f0e0e6; border-radius:30px; padding:9px 18px; font-size:.88rem; outline:none; width:220px; transition:border-color .25s; }
+    .search-input:focus { border-color:var(--rose-dark); }
+
+    /* TOAST */
+    #adminToast { position:fixed; top:80px; right:24px; z-index:3000; background:var(--charcoal); color:#fff; border-radius:12px; padding:14px 22px; font-size:.9rem; transform:translateX(120%); transition:transform .35s; display:flex; align-items:center; gap:10px; }
+    #adminToast.show { transform:translateX(0); }
+
+    /* OVERVIEW MINI CHART */
+    .activity-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+    .activity-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #f9f0f3; font-size:.88rem; }
+    .activity-row:last-child { border:none; }
+
+    @media(max-width:992px){
+      #sidebar { transform:translateX(-100%); }
+      #sidebar.show { transform:translateX(0); }
+      #main { margin-left:0; }
+      .hamburger { display:block; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-brand">RV Decorations</div>
+    <div class="login-sub">Admin Portal — Authorised Access Only</div>
+    <input type="text" class="login-input" id="loginUser" placeholder="Username" autocomplete="off">
+    <input type="password" class="login-input" id="loginPass" placeholder="Password">
+    <button class="login-btn" onclick="doLogin()">Sign In →</button>
+    <div class="login-err" id="loginErr">Invalid credentials. Try again.</div>
+    <div style="text-align:center;margin-top:14px;font-size:.78rem;color:var(--text-muted);">Default: admin / rv2025</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sidebar-brand">
+    <div class="sidebar-brand-name">RV Decorations</div>
+    <div class="sidebar-brand-sub">Admin Dashboard</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group-label">Overview</div>
+    <button class="nav-item-link active" data-page="overview"><i class="fas fa-home"></i> Dashboard</button>
+    <button class="nav-item-link" data-page="bookings"><i class="fas fa-calendar-check"></i> Bookings</button>
+    <div class="nav-group-label">Catalogue</div>
+    <button class="nav-item-link" data-page="products"><i class="fas fa-gift"></i> Packages</button>
+    <div class="nav-group-label">Settings</div>
+    <button class="nav-item-link" data-page="settings"><i class="fas fa-cog"></i> Settings</button>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="index.html" target="_blank"><i class="fas fa-external-link-alt me-1"></i> View Website</a><br>
+    <a href="#" onclick="logout()" style="margin-top:8px;display:inline-block;"><i class="fas fa-sign-out-alt me-1"></i> Sign Out</a>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-3">
+      <button class="hamburger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <span class="topbar-title" id="topbarTitle">Dashboard</span>
+    </div>
+    <div class="topbar-right">
+      <span style="font-size:.82rem;color:var(--text-muted);" id="topbarDate"></span>
+      <div class="topbar-avatar">RV</div>
+    </div>
+  </div>
+
+  <!-- OVERVIEW PAGE -->
+  <div class="page active" id="page-overview">
+    <div class="row g-3 mb-4">
+      <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#fde8ef;"><span>📋</span></div>
+          <div><div class="stat-num" id="stat-bookings">0</div><div class="stat-label">Total Bookings</div></div>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#d1e7dd;"><span>✅</span></div>
+          <div><div class="stat-num" id="stat-confirmed">0</div><div class="stat-label">Confirmed</div></div>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#fff3cd;"><span>⏳</span></div>
+          <div><div class="stat-num" id="stat-pending">0</div><div class="stat-label">Pending</div></div>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#f5e6c4;"><span>🎁</span></div>
+          <div><div class="stat-num" id="stat-packages">0</div><div class="stat-label">Active Packages</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="admin-table">
+          <div class="admin-table-head">
+            <h6>Recent Bookings</h6>
+            <button class="btn-rv-outline" onclick="switchPage('bookings')">View All</button>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Name</th><th>Event</th><th>Date</th><th>Status</th></tr></thead>
+              <tbody id="recentBookings"><tr><td colspan="4" style="text-align:center;padding:30px;color:var(--text-muted);">No bookings yet</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="admin-table p-0">
+          <div class="admin-table-head"><h6>Recent Activity</h6></div>
+          <div style="padding:12px 24px;" id="activityFeed">
+            <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:.88rem;">Activity will appear here</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOOKINGS PAGE -->
+  <div class="page" id="page-bookings">
+    <div class="admin-table">
+      <div class="admin-table-head">
+        <h6>All Bookings</h6>
+        <div class="d-flex gap-2 flex-wrap">
+          <input type="text" class="search-input" id="bookingSearch" placeholder="🔍 Search…" oninput="renderBookings()">
+          <select class="search-input" id="statusFilter" onchange="renderBookings()" style="width:140px;">
+            <option value="">All Status</option>
+            <option>Pending</option><option>Confirmed</option><option>Completed</option><option>Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Event</th><th>Package</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="bookingsTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PACKAGES PAGE -->
+  <div class="page" id="page-products">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div></div>
+      <button class="btn-rv" onclick="openProductModal()"><i class="fas fa-plus me-1"></i> Add Package</button>
+    </div>
+    <div class="admin-table">
+      <div class="admin-table-head"><h6>All Packages</h6>
+        <input type="text" class="search-input" id="productSearch" placeholder="🔍 Search…" oninput="renderProductTable()">
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Icon</th><th>Package Name</th><th>Type</th><th>Description</th><th>Price</th><th>Actions</th></tr></thead>
+          <tbody id="productsTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS PAGE -->
+  <div class="page" id="page-settings">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="admin-table p-4">
+          <h6 style="font-family:'Cormorant Garamond',serif;font-size:1.3rem;margin-bottom:24px;">Change Password</h6>
+          <label class="form-label">Current Password</label>
+          <input type="password" class="form-control mb-3" id="curPass">
+          <label class="form-label">New Password</label>
+          <input type="password" class="form-control mb-3" id="newPass">
+          <label class="form-label">Confirm New Password</label>
+          <input type="password" class="form-control mb-3" id="confPass">
+          <button class="btn-rv" onclick="changePassword()">Update Password</button>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="admin-table p-4">
+          <h6 style="font-family:'Cormorant Garamond',serif;font-size:1.3rem;margin-bottom:24px;">Data Management</h6>
+          <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:18px;">Export or clear booking data.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn-rv" onclick="exportBookings()"><i class="fas fa-download me-1"></i> Export Bookings</button>
+            <button class="btn-rv-outline" onclick="clearBookings()"><i class="fas fa-trash me-1"></i> Clear All Bookings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOKING EDIT MODAL -->
+<div class="modal fade" id="bookingModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Booking</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <input type="hidden" id="editBookingId">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Name</label><input class="form-control" id="eB_name"></div>
+          <div class="col-md-6"><label class="form-label">Phone</label><input class="form-control" id="eB_phone"></div>
+          <div class="col-md-6"><label class="form-label">Event Type</label><select class="form-select" id="eB_type"><option>Birthday Party</option><option>Baby Shower</option><option>Gender Reveal</option><option>Other</option></select></div>
+          <div class="col-md-6"><label class="form-label">Date</label><input type="date" class="form-control" id="eB_date"></div>
+          <div class="col-md-6"><label class="form-label">Package</label><input class="form-control" id="eB_package"></div>
+          <div class="col-md-6"><label class="form-label">Guests</label><input type="number" class="form-control" id="eB_guests"></div>
+          <div class="col-md-6"><label class="form-label">Status</label>
+            <select class="form-select" id="eB_status">
+              <option>Pending</option><option>Confirmed</option><option>Completed</option><option>Cancelled</option>
+            </select>
+          </div>
+          <div class="col-12"><label class="form-label">Notes</label><textarea class="form-control" id="eB_notes" rows="2"></textarea></div>
+        </div>
+      </div>
+      <div class="modal-footer border-0"><button class="btn-rv" onclick="saveBookingEdit()">Save Changes</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal fade" id="productModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="productModalTitle">Add Package</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <input type="hidden" id="editProductId">
+        <div class="row g-3">
+          <div class="col-md-8"><label class="form-label">Package Name *</label><input class="form-control" id="pName" placeholder="e.g. Princess Party Package"></div>
+          <div class="col-md-4"><label class="form-label">Icon (emoji)</label><input class="form-control" id="pIcon" placeholder="🎂" maxlength="4"></div>
+          <div class="col-md-6"><label class="form-label">Type *</label>
+            <select class="form-select" id="pType"><option value="birthday">Birthday</option><option value="baby">Baby Shower</option></select>
+          </div>
+          <div class="col-md-6"><label class="form-label">Price (Rs.) *</label><input type="number" class="form-control" id="pPrice" placeholder="e.g. 12000"></div>
+          <div class="col-12"><label class="form-label">Description *</label><textarea class="form-control" id="pDesc" rows="2"></textarea></div>
+        </div>
+      </div>
+      <div class="modal-footer border-0"><button class="btn-rv" onclick="saveProduct()">Save Package</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="adminToast"><i class="fas fa-check-circle" style="color:var(--rose);"></i><span id="adminToastMsg"></span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ── AUTH ── */
+const ADMIN_USER = 'admin';
+let adminPass = localStorage.getItem('rv_pass') || 'rv2025';
+
+function doLogin(){
+  const u=document.getElementById('loginUser').value;
+  const p=document.getElementById('loginPass').value;
+  if(u===ADMIN_USER && p===adminPass){
+    document.getElementById('loginScreen').style.display='none';
+    initDashboard();
+  } else {
+    document.getElementById('loginErr').style.display='block';
+  }
+}
+document.getElementById('loginUser').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('loginPass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+
+function logout(){ document.getElementById('loginScreen').style.display='flex'; }
+
+/* ── NAV ── */
+function switchPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item-link').forEach(l=>l.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelector(`[data-page="${page}"]`).classList.add('active');
+  const titles={overview:'Dashboard',bookings:'Bookings',products:'Packages',settings:'Settings'};
+  document.getElementById('topbarTitle').textContent=titles[page]||'';
+  if(page==='bookings') renderBookings();
+  if(page==='products') renderProductTable();
+  if(page==='overview') loadOverview();
+}
+document.querySelectorAll('.nav-item-link').forEach(btn=>{
+  btn.addEventListener('click',function(){ switchPage(this.dataset.page); if(window.innerWidth<992) toggleSidebar(); });
+});
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('show');
+}
+
+/* ── INIT ── */
+function initDashboard(){
+  document.getElementById('topbarDate').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+  loadOverview();
+}
+
+function getBookings(){ return JSON.parse(localStorage.getItem('rv_bookings')||'[]'); }
+function saveBookings(b){ localStorage.setItem('rv_bookings',JSON.stringify(b)); }
+function getProducts(){ return JSON.parse(localStorage.getItem('rv_products')||'null') || defaultProducts(); }
+function saveProducts(p){ localStorage.setItem('rv_products',JSON.stringify(p)); }
+function defaultProducts(){
+  return [
+    {id:1,name:'Classic Birthday Setup',desc:'Balloon arch, banner, table decoration & themed backdrop.',price:8500,type:'birthday',icon:'🎂'},
+    {id:2,name:'Princess Party Package',desc:'Pink & gold theme with crown centerpieces, sparkle balloons & fairy-light curtain.',price:14500,type:'birthday',icon:'👑'},
+    {id:3,name:'Superhero Birthday Blast',desc:'Action-packed setup with character balloons, themed table, and cape station.',price:12000,type:'birthday',icon:'🦸'},
+    {id:4,name:'Elegant Baby Shower',desc:'Soft pastel balloon garland, floral centerpiece, welcome sign & sweet table.',price:11000,type:'baby',icon:'🍼'},
+    {id:5,name:'Royal Baby Shower',desc:'Premium floral arch, gold & ivory décor, custom name board & dessert table.',price:18500,type:'baby',icon:'👶'},
+    {id:6,name:'Gender Reveal Party',desc:'Surprise box setup, colour-reveal balloons, custom signage & themed décor.',price:13500,type:'baby',icon:'🎀'},
+    {id:7,name:'Jungle Safari Birthday',desc:'Wild theme with animal balloons, leaf arches, and adventure centerpieces.',price:15000,type:'birthday',icon:'🦁'},
+    {id:8,name:'Minimalist Baby Shower',desc:'Modern boho style — pampas grass, earthy tones, dried flowers & clean signage.',price:9500,type:'baby',icon:'🌿'},
+  ];
+}
+
+/* ── OVERVIEW ── */
+function loadOverview(){
+  const bk=getBookings(); const pr=getProducts();
+  document.getElementById('stat-bookings').textContent=bk.length;
+  document.getElementById('stat-confirmed').textContent=bk.filter(b=>b.status==='Confirmed').length;
+  document.getElementById('stat-pending').textContent=bk.filter(b=>b.status==='Pending').length;
+  document.getElementById('stat-packages').textContent=pr.length;
+  const recent=bk.slice(-5).reverse();
+  const tbody=document.getElementById('recentBookings');
+  tbody.innerHTML=recent.length ? recent.map(b=>`<tr>
+    <td><strong>${b.name}</strong></td>
+    <td>${b.type}</td>
+    <td>${b.date||'—'}</td>
+    <td><span class="status-badge status-${b.status}">${b.status}</span></td>
+  </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;padding:30px;color:var(--text-muted);">No bookings yet</td></tr>';
+
+  const af=document.getElementById('activityFeed');
+  const all=[...bk].reverse().slice(0,6);
+  af.innerHTML=all.length ? all.map(b=>`<div class="activity-row">
+    <span class="activity-dot" style="background:${b.status==='Confirmed'?'#27ae60':b.status==='Pending'?'#f39c12':'#c5687e'};"></span>
+    <div><strong>${b.name}</strong> booked <em>${b.type}</em><br><span style="font-size:.78rem;color:var(--text-muted);">${new Date(b.created||Date.now()).toLocaleDateString()}</span></div>
+  </div>`).join('') : '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:.88rem;">No activity yet</div>';
+}
+
+/* ── BOOKINGS TABLE ── */
+function renderBookings(){
+  const bk=getBookings();
+  const q=document.getElementById('bookingSearch')?.value.toLowerCase()||'';
+  const sf=document.getElementById('statusFilter')?.value||'';
+  const filtered=bk.filter(b=>{
+    const m=b.name?.toLowerCase().includes(q)||b.phone?.toLowerCase().includes(q)||b.type?.toLowerCase().includes(q);
+    return m && (sf?b.status===sf:true);
+  });
+  const tbody=document.getElementById('bookingsTable');
+  tbody.innerHTML=filtered.length ? filtered.map((b,i)=>`<tr>
+    <td>${i+1}</td>
+    <td><strong>${b.name}</strong></td>
+    <td>${b.phone||'—'}</td>
+    <td>${b.type||'—'}</td>
+    <td>${b.package||'—'}</td>
+    <td>${b.date||'—'}</td>
+    <td><span class="status-badge status-${b.status}">${b.status}</span></td>
+    <td>
+      <button class="btn-sm-icon edit" onclick="editBooking(${b.id})" title="Edit"><i class="fas fa-edit"></i></button>
+      <button class="btn-sm-icon del" onclick="deleteBooking(${b.id})" title="Delete"><i class="fas fa-trash"></i></button>
+    </td>
+  </tr>`).join('') : '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No bookings found</td></tr>';
+}
+
+function editBooking(id){
+  const b=getBookings().find(x=>x.id===id); if(!b) return;
+  document.getElementById('editBookingId').value=id;
+  document.getElementById('eB_name').value=b.name||'';
+  document.getElementById('eB_phone').value=b.phone||'';
+  document.getElementById('eB_type').value=b.type||'Birthday Party';
+  document.getElementById('eB_date').value=b.date||'';
+  document.getElementById('eB_package').value=b.package||'';
+  document.getElementById('eB_guests').value=b.guests||'';
+  document.getElementById('eB_status').value=b.status||'Pending';
+  document.getElementById('eB_notes').value=b.notes||'';
+  new bootstrap.Modal(document.getElementById('bookingModal')).show();
+}
+function saveBookingEdit(){
+  const id=Number(document.getElementById('editBookingId').value);
+  const bk=getBookings(); const i=bk.findIndex(x=>x.id===id); if(i<0) return;
+  bk[i]={...bk[i], name:document.getElementById('eB_name').value, phone:document.getElementById('eB_phone').value,
+    type:document.getElementById('eB_type').value, date:document.getElementById('eB_date').value,
+    package:document.getElementById('eB_package').value, guests:document.getElementById('eB_guests').value,
+    status:document.getElementById('eB_status').value, notes:document.getElementById('eB_notes').value};
+  saveBookings(bk); renderBookings(); loadOverview();
+  bootstrap.Modal.getInstance(document.getElementById('bookingModal')).hide();
+  adminToast('Booking updated! ✅');
+}
+function deleteBooking(id){
+  if(!confirm('Delete this booking?')) return;
+  saveBookings(getBookings().filter(b=>b.id!==id)); renderBookings(); loadOverview(); adminToast('Booking deleted');
+}
+
+/* ── PRODUCTS TABLE ── */
+function renderProductTable(){
+  const pr=getProducts();
+  const q=document.getElementById('productSearch')?.value.toLowerCase()||'';
+  const filtered=pr.filter(p=>p.name.toLowerCase().includes(q)||p.type.toLowerCase().includes(q));
+  document.getElementById('productsTable').innerHTML=filtered.map(p=>`<tr>
+    <td style="font-size:1.8rem;">${p.icon}</td>
+    <td><strong>${p.name}</strong></td>
+    <td><span class="status-badge" style="background:${p.type==='birthday'?'#fde8ef':'#ede8f9'};color:${p.type==='birthday'?'#c5687e':'#6d28d9'};">${p.type==='birthday'?'Birthday':'Baby Shower'}</span></td>
+    <td style="font-size:.85rem;color:var(--text-muted);max-width:220px;">${p.desc}</td>
+    <td style="font-weight:500;color:var(--rose-dark);">Rs. ${p.price.toLocaleString()}</td>
+    <td>
+      <button class="btn-sm-icon edit" onclick="editProduct(${p.id})"><i class="fas fa-edit"></i></button>
+      <button class="btn-sm-icon del" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i></button>
+    </td>
+  </tr>`).join('');
+}
+
+let editingProductId = null;
+function openProductModal(){ editingProductId=null; document.getElementById('productModalTitle').textContent='Add Package'; ['pName','pDesc','pIcon','pPrice'].forEach(id=>document.getElementById(id).value=''); document.getElementById('pType').value='birthday'; new bootstrap.Modal(document.getElementById('productModal')).show(); }
+function editProduct(id){
+  const p=getProducts().find(x=>x.id===id); if(!p) return;
+  editingProductId=id; document.getElementById('productModalTitle').textContent='Edit Package';
+  document.getElementById('pName').value=p.name; document.getElementById('pDesc').value=p.desc;
+  document.getElementById('pIcon').value=p.icon; document.getElementById('pPrice').value=p.price;
+  document.getElementById('pType').value=p.type;
+  new bootstrap.Modal(document.getElementById('productModal')).show();
+}
+function saveProduct(){
+  const name=document.getElementById('pName').value.trim();
+  const desc=document.getElementById('pDesc').value.trim();
+  const icon=document.getElementById('pIcon').value.trim()||'🎁';
+  const price=Number(document.getElementById('pPrice').value);
+  const type=document.getElementById('pType').value;
+  if(!name||!desc||!price){ adminToast('Please fill all required fields ⚠️'); return; }
+  const pr=getProducts();
+  if(editingProductId){
+    const i=pr.findIndex(x=>x.id===editingProductId);
+    if(i>=0) pr[i]={...pr[i],name,desc,icon,price,type};
+  } else {
+    pr.push({id:Date.now(),name,desc,icon,price,type,tags:[type]});
+  }
+  saveProducts(pr); renderProductTable();
+  bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();
+  adminToast(editingProductId?'Package updated! ✅':'Package added! 🎉');
+}
+function deleteProduct(id){
+  if(!confirm('Delete this package?')) return;
+  saveProducts(getProducts().filter(p=>p.id!==id)); renderProductTable(); adminToast('Package deleted');
+}
+
+/* ── SETTINGS ── */
+function changePassword(){
+  const cur=document.getElementById('curPass').value;
+  const nw=document.getElementById('newPass').value;
+  const cf=document.getElementById('confPass').value;
+  if(cur!==adminPass){ adminToast('Current password incorrect ⚠️'); return; }
+  if(nw!==cf){ adminToast('Passwords do not match ⚠️'); return; }
+  if(nw.length<4){ adminToast('Password must be at least 4 chars ⚠️'); return; }
+  adminPass=nw; localStorage.setItem('rv_pass',nw);
+  ['curPass','newPass','confPass'].forEach(id=>document.getElementById(id).value='');
+  adminToast('Password updated! ✅');
+}
+function exportBookings(){
+  const bk=getBookings();
+  const csv=['ID,Name,Phone,Event Type,Package,Date,Guests,Status,Notes',...bk.map(b=>`${b.id},"${b.name}","${b.phone}","${b.type}","${b.package}","${b.date}","${b.guests}","${b.status}","${b.notes}"`)].join('\n');
+  const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='rv_bookings.csv'; a.click(); adminToast('Exported! ✅');
+}
+function clearBookings(){
+  if(!confirm('Clear ALL bookings? This cannot be undone.')) return;
+  saveBookings([]); renderBookings(); loadOverview(); adminToast('All bookings cleared');
+}
+
+/* ── TOAST ── */
+function adminToast(msg){
+  const t=document.getElementById('adminToast');
+  document.getElementById('adminToastMsg').textContent=msg;
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>
